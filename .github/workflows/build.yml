@@ -5,6 +5,10 @@ on:
     branches: [main]
     paths:
       - 'vapor-step3-automace.zip'
+      - 'build.gradle'
+      - 'settings.gradle'
+      - 'gradle.properties'
+      - 'fabric.mod.json'
       - '.github/workflows/build.yml'
   workflow_dispatch:
 
@@ -23,51 +27,42 @@ jobs:
         with:
           distribution: temurin
           java-version: '21'
+          cache: gradle
 
-      - name: Extract source ZIP
+      - name: Set up Gradle
+        uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '9.2.1'
+
+      - name: Extract source ZIP and add Fabric project configuration
         shell: bash
         run: |
           set -euo pipefail
-          test -f vapor-step3-automace.zip || {
-            echo "::error::vapor-step3-automace.zip was not found in the repository root."
-            exit 1
-          }
+          test -f vapor-step3-automace.zip
           mkdir -p extracted
           unzip -q -o vapor-step3-automace.zip -d extracted
-          echo "Extracted source files:"
-          find extracted -type f | sort
 
-      - name: Locate Gradle project
-        id: project
-        shell: bash
-        run: |
-          set -euo pipefail
-          BUILD_FILE="$(find extracted -type f \( -name build.gradle -o -name build.gradle.kts \) -print -quit)"
-          if [ -z "$BUILD_FILE" ]; then
-            echo "::error::The ZIP contains Java source files but no build.gradle or build.gradle.kts. A Gradle/Fabric project configuration is required before a JAR can be compiled."
+          PROJECT_DIR="extracted"
+          test -d "$PROJECT_DIR/src/main/java/com/vapor/client" || {
+            echo "::error::Expected Java package src/main/java/com/vapor/client was not found."
             exit 1
-          fi
-          PROJECT_DIR="$(dirname "$BUILD_FILE")"
-          echo "dir=$PROJECT_DIR" >> "$GITHUB_OUTPUT"
-          echo "Found Gradle project at: $PROJECT_DIR"
+          }
 
-      - name: Build mod
+          cp build.gradle settings.gradle gradle.properties "$PROJECT_DIR/"
+          mkdir -p "$PROJECT_DIR/src/main/resources"
+          cp fabric.mod.json "$PROJECT_DIR/src/main/resources/fabric.mod.json"
+
+          echo "Project files:"
+          find "$PROJECT_DIR" -maxdepth 4 -type f | sort
+
+      - name: Build Fabric mod
         shell: bash
-        run: |
-          set -euo pipefail
-          PROJECT_DIR="${{ steps.project.outputs.dir }}"
-          if [ -f "$PROJECT_DIR/gradlew" ]; then
-            chmod +x "$PROJECT_DIR/gradlew"
-            "$PROJECT_DIR/gradlew" -p "$PROJECT_DIR" clean build --no-daemon
-          else
-            gradle -p "$PROJECT_DIR" clean build --no-daemon
-          fi
+        run: gradle -p extracted clean build --no-daemon --stacktrace
 
       - name: Upload JAR
         uses: actions/upload-artifact@v4
         with:
           name: vapor-automace-jar
-          path: |
-            extracted/**/build/libs/*.jar
+          path: extracted/build/libs/*.jar
           if-no-files-found: error
           retention-days: 14
