@@ -1,0 +1,31 @@
+name: Extract Vapor source ZIP
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  extract:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out main
+        uses: actions/checkout@v4
+        with:
+          ref: main
+          persist-credentials: true
+
+      - name: Extract source files
+        run: |
+          test -f vapor-step3-automace.zip
+          unzip -o vapor-step3-automace.zip -d .
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -A
+          if ! git diff --cached --quiet; then
+            git commit -m "Extract Vapor source ZIP"
+            git push origin HEAD:main
+          else
+            echo "No extracted file changes to commit."
+          fi
