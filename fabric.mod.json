@@ -1,0 +1,16 @@
+{
+  "schemaVersion": 1,
+  "id": "vapor",
+  "version": "${version}",
+  "name": "Vapor Automace",
+  "description": "A client-side Fabric utility mod with configurable combat modules and server permission controls.",
+  "authors": ["Vapor"],
+  "environment": "client",
+  "entrypoints": { "client": ["com.vapor.client.VaporClient"] },
+  "depends": {
+    "fabricloader": ">=0.18.0",
+    "minecraft": "~1.21.11",
+    "java": ">=21",
+    "fabric-api": "*"
+  }
+}
