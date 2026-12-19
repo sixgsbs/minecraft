@@ -1,6 +1,10 @@
 name: Extract Vapor source ZIP
 
 on:
+  push:
+    branches: [main]
+    paths:
+      - ".github/workflows/extract-vapor-zip.yml"
   workflow_dispatch:
 
 permissions:
